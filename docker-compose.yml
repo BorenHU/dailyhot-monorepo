@@ -1,0 +1,45 @@
+services:
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: dailyhot-api
+    restart: unless-stopped
+    env_file:
+      - ./apps/api/.env
+    environment:
+      NODE_ENV: docker
+      USE_LOG_FILE: "true"
+      ALLOWED_DOMAIN: "*"
+    # 如需 Redis，取消下面注释并启动 redis 服务
+    # REDIS_HOST: redis
+    ports:
+      - "6688:6688"
+    volumes:
+      - api-logs:/app/logs
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+      args:
+        VITE_GLOBAL_API: /api
+    container_name: dailyhot-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      # HTTPS 自行在机器上挂证书或加一层 Caddy/Nginx
+      # - "443:443"
+
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: dailyhot-redis
+  #   restart: unless-stopped
+  #   volumes:
+  #     - redis-data:/data
+
+volumes:
+  api-logs:
+  # redis-data:

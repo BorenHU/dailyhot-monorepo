@@ -1,0 +1,23 @@
+{
+  "name": "dailyhot-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "DailyHot frontend + DailyHotApi monorepo (Vercel / Aliyun)",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @dailyhot/api",
+    "dev:web": "npm run dev -w @dailyhot/web",
+    "build": "npm run build:api && npm run build:web",
+    "build:api": "npm run build -w @dailyhot/api",
+    "build:web": "npm run build -w @dailyhot/web",
+    "start:api": "npm run start -w @dailyhot/api",
+    "preview:web": "npm run preview -w @dailyhot/web",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

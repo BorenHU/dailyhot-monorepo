@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "apps/web/dist",
+  "framework": null,
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/[[...route]].js": {
+      "memory": 1024,
+      "maxDuration": 60,
+      "includeFiles": "apps/api/{dist,public}/**"
+    }
+  },
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET,OPTIONS" },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Authorization"
+        }
+      ]
+    }
+  ],
+  "env": {
+    "USE_LOG_FILE": "false",
+    "NODE_ENV": "production",
+    "ALLOWED_DOMAIN": "*",
+    "CACHE_TTL": "3600",
+    "REQUEST_TIMEOUT": "8000"
+  }
+}

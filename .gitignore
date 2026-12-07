@@ -1,0 +1,16 @@
+node_modules
+dist
+logs
+.env
+.DS_Store
+*.log
+.vercel
+apps/web/dist
+apps/api/dist
+apps/api/logs
+.idea
+.vscode
+
+# local probes
+apps/api/_probe*.mjs
+apps/api/_*.html
