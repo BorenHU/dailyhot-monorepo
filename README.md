@@ -18,9 +18,12 @@ dailyhot-monorepo/
 ```bash
 npm install
 
+# 一键同时启动 API + Web
+npm run dev
+
+# 或分开启动
 # 终端 1：API http://localhost:6688
 npm run dev:api
-
 # 终端 2：Web http://localhost:6699
 npm run dev:web
 ```
@@ -61,6 +64,6 @@ docker compose up -d --build
 
 | 场景 | `VITE_GLOBAL_API` | API |
 |------|-------------------|-----|
-| 本地双进程 | `http://localhost:6688` | `npm run dev:api` |
+| 本地双进程 | `http://localhost:6688` | `npm run dev`（或 `npm run dev:api`） |
 | Vercel | `/api` | `api/[[...route]].js` |
 | 阿里云 Docker | `/api` | Nginx → `api:6688` |

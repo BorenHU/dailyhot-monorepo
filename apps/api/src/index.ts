@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import { config } from "./config.js";
 import logger from "./utils/logger.js";
 import app from "./app.js";
+import { warmHomeCache } from "./registry.js";
 
 // 启动服务器
 const serveHotApi: (port?: number) => void = (port: number = config.PORT) => {
@@ -12,6 +13,13 @@ const serveHotApi: (port?: number) => void = (port: number = config.PORT) => {
     });
     logger.info(`🔥 DailyHot API successfully runs on port ${port}`);
     logger.info(`🔗 Local: 👉 http://localhost:${port}`);
+    warmHomeCache()
+      .then(() => logger.info("🔥 Homepage cache warmed"))
+      .catch((error) =>
+        logger.error(
+          `❌ [ERROR] homepage warmup failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        ),
+      );
     return apiServer;
   } catch (error) {
     logger.error(error);

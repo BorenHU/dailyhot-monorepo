@@ -5,11 +5,12 @@ const waiters = new Map();
 const inflight = new Map();
 
 const STORAGE_KEY = "dailyhot-home-feed";
-const STORAGE_TTL = 10 * 60 * 1000;
+const STORAGE_TTL = 24 * 60 * 60 * 1000;
+const FIRST_SCREEN = 8;
 
 const readStorage = () => {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed?.savedAt || Date.now() - parsed.savedAt > STORAGE_TTL) return null;
@@ -21,7 +22,7 @@ const readStorage = () => {
 
 const writeStorage = () => {
   try {
-    sessionStorage.setItem(
+    localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
         savedAt: Date.now(),
@@ -49,12 +50,15 @@ export const hydrateHomeFeed = () => {
 
 hydrateHomeFeed();
 
-export const prefetchHomeLists = (names) => {
-  hydrateHomeFeed();
-  const unique = [...new Set((names || []).filter(Boolean))];
-  const pending = unique.filter((name) => !inflight.has(name));
+const fetchBatch = (names) => {
+  const pending = names.filter((name) => {
+    const current = inflight.get(name);
+    return !current || current.reserved;
+  });
   if (!pending.length) {
-    return Promise.all(unique.map((name) => inflight.get(name) || Promise.resolve()));
+    return Promise.all(names.map((name) => inflight.get(name) || Promise.resolve())).then(
+      () => memory
+    );
   }
 
   const task = getHotBatch(pending, 15)
@@ -80,6 +84,29 @@ export const prefetchHomeLists = (names) => {
 
   pending.forEach((name) => inflight.set(name, task));
   return task;
+};
+
+export const prefetchHomeLists = (names) => {
+  hydrateHomeFeed();
+  const unique = [...new Set((names || []).filter(Boolean))];
+  if (!unique.length) return Promise.resolve(memory);
+
+  const first = unique.slice(0, FIRST_SCREEN);
+  const rest = unique.slice(FIRST_SCREEN);
+
+  let releaseRest;
+  const restGate = new Promise((resolve) => {
+    releaseRest = resolve;
+  });
+  restGate.reserved = true;
+  rest.forEach((name) => {
+    if (!inflight.has(name)) inflight.set(name, restGate);
+  });
+
+  return fetchBatch(first).then(
+    () => (rest.length ? fetchBatch(rest) : memory),
+    () => (rest.length ? fetchBatch(rest) : memory)
+  ).finally(() => releaseRest(memory));
 };
 
 export const peekHomeList = (name) => memory.get(name) || null;

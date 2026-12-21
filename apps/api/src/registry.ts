@@ -123,8 +123,21 @@ app.get("/batch", async (c) => {
     sources.map(async (router) => {
       try {
         const { handleRoute } = await loadRoute(router);
-        const listData = applyLimit(await handleRoute(c, noCache), limit);
-        return [router, { code: 200, ...listData }] as const;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const listData = applyLimit(
+            await Promise.race([
+              handleRoute(c, noCache),
+              new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error("榜单获取超时")), 4500);
+              }),
+            ]),
+            limit,
+          );
+          return [router, { code: 200, ...listData }] as const;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
       } catch (error) {
         return [
           router,
@@ -144,25 +157,64 @@ app.get("/batch", async (c) => {
 });
 
 // 获取全部路由
+export const getRouteList = () =>
+  allRoutePath.map((routePath) => {
+    // 是否处于排除名单
+    if (excludeRoutes.includes(routePath)) {
+      return {
+        name: routePath,
+        path: undefined,
+        message: "This interface is temporarily offline",
+      };
+    }
+    return { name: routePath, path: `/${routePath}` };
+  });
+
 app.get("/all", (c) =>
   c.json(
     {
       code: 200,
       count: allRoutePath.length,
-      routes: allRoutePath.map((path) => {
-        // 是否处于排除名单
-        if (excludeRoutes.includes(path)) {
-          return {
-            name: path,
-            path: undefined,
-            message: "This interface is temporarily offline",
-          };
-        }
-        return { name: path, path: `/${path}` };
-      }),
+      routes: getRouteList(),
     },
     200,
   ),
 );
+
+const HOME_SOURCES = [
+  "bilibili",
+  "weibo",
+  "douyin",
+  "zhihu",
+  "36kr",
+  "baidu",
+  "sspai",
+  "ithome",
+  "thepaper",
+  "toutiao",
+  "tieba",
+  "juejin",
+  "qq-news",
+  "douban-movie",
+  "genshin",
+  "starrail",
+  "lol",
+  "netease-news",
+  "weread",
+  "douban-group",
+  "ngabbs",
+  "hellogithub",
+  "jianshu",
+  "zhihu-daily",
+];
+
+// 启动后预热首页榜单，避免首个访客等待上游
+export const warmHomeCache = async () => {
+  const sources = HOME_SOURCES.filter(
+    (router) => allRoutePath.includes(router) && !excludeRoutes.includes(router),
+  );
+  if (!sources.length) return;
+  await app.request(`/batch?sources=${sources.join(",")}&limit=15&cache=true`);
+};
 
 export default app;

@@ -162,7 +162,8 @@ const lastClickTime = ref(
 );
 
 // 热榜数据
-const hotListData = ref(null);
+const cachedHomeList = peekHomeList(props.hotData.name);
+const hotListData = ref(cachedHomeList?.code === 200 ? cachedHomeList : null);
 const scrollbarRef = ref(null);
 const listLoading = ref(false);
 const loadingError = ref(false);

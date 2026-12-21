@@ -5,7 +5,9 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { compress } from "hono/compress";
 import { trimTrailingSlash } from "hono/trailing-slash";
 import logger from "./utils/logger.js";
-import registry from "./registry.js";
+import registry, { getRouteList } from "./registry.js";
+import All from "./views/All.js";
+import JsonPage from "./views/JsonPage.js";
 import robotstxt from "./robots.txt.js";
 import NotFound from "./views/NotFound.js";
 import Home from "./views/Home.js";
@@ -45,6 +47,24 @@ if (process.env.VERCEL !== "1") {
     }),
   );
 }
+
+// 浏览器直接打开 JSON 接口时改成可读页面，避免白字落在白底上
+app.use("/*", async (c, next) => {
+  await next();
+  if (!(c.req.header("accept") || "").includes("text/html")) return;
+  const type = c.res.headers.get("content-type") || "";
+  if (!type.includes("application/json")) return;
+  const payload = await c.res.clone().json();
+  c.res = await c.html(<JsonPage path={c.req.path} payload={payload} />);
+});
+
+// 浏览器打开全部接口时返回页面，接口调用继续走 JSON
+app.get("/all", (c, next) => {
+  if ((c.req.header("accept") || "").includes("text/html")) {
+    return c.html(<All routes={getRouteList()} />);
+  }
+  return next();
+});
 
 // 主路由
 app.route("/", registry);

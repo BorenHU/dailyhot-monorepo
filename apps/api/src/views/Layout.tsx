@@ -12,36 +12,53 @@ const Layout: FC = (props) => {
         -webkit-user-drag: none;
       }
       :root {
-        --text-color: #000;
-        --text-color-gray: #cbcbcb;
-        --text-color-hover: #fff;
-        --icon-color: #444;
+        --jf-bg: 244 246 252;
+        --jf-fg: 34 38 54;
+        --jf-card: 255 255 255;
+        --jf-border: 226 230 240;
+        --jf-muted: 236 239 248;
+        --jf-muted-fg: 100 110 140;
+        --jf-accent: 244 116 102;
+        --jf-primary: 66 89 239;
+        --jf-primary-soft: 129 140 248;
+        --jf-radius: 16px;
+        --jf-radius-sm: 10px;
+        --jf-shadow: 0 4px 18px rgba(34, 38, 54, 0.06);
+        --jf-shadow-hover: 0 12px 28px rgba(34, 38, 54, 0.1);
+        --jf-font: Quicksand, Nunito, "PingFang SC", "Microsoft YaHei", sans-serif;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --text-color: #fff;
-          --text-color-gray: #cbcbcb;
-          --text-color-hover: #3c3c3c;
-          --icon-color: #cbcbcb;
+          --jf-bg: 18 18 24;
+          --jf-fg: 230 232 240;
+          --jf-card: 29 30 38;
+          --jf-border: 48 50 64;
+          --jf-muted: 38 40 52;
+          --jf-muted-fg: 156 163 186;
+          --jf-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+          --jf-shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.5);
         }
       }
       a {
         text-decoration: none;
-        color: var(--text-color);
+        color: inherit;
       }
       body {
-        width: 100vw;
-        height: 100vh;
+        width: 100%;
+        min-height: 100vh;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         align-items: center;
-        color: var(--text-color);
-        background-color: var(--text-color-hover);
-        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei";
-        transition:
-          color 0.3s,
-          background-color 0.3s;
+        color: rgb(var(--jf-fg));
+        background-color: rgb(var(--jf-bg));
+        background-image:
+          radial-gradient(ellipse 80% 50% at 10% -10%, rgb(var(--jf-primary) / 0.14), transparent 55%),
+          radial-gradient(ellipse 60% 40% at 100% 0%, rgb(var(--jf-accent) / 0.12), transparent 50%),
+          radial-gradient(ellipse 50% 30% at 50% 100%, rgb(var(--jf-primary-soft) / 0.08), transparent 60%);
+        background-attachment: fixed;
+        font-family: var(--jf-font);
+        -webkit-font-smoothing: antialiased;
       }
       main {
         display: flex;
@@ -50,12 +67,13 @@ const Layout: FC = (props) => {
         justify-content: center;
         padding: 20px;
         margin: 20px;
-        height: 100%;
+        width: min(960px, calc(100% - 32px));
+        flex: 1;
       }
       .img {
-        width: 120px;
-        height: 120px;
-        margin-bottom: 20px;
+        width: 72px;
+        height: 72px;
+        margin-bottom: 18px;
       }
       .img img,
       .img svg {
@@ -66,24 +84,26 @@ const Layout: FC = (props) => {
         display: flex;
         flex-direction: column;
         align-items: center;
-        margin-bottom: 40px;
+        margin-bottom: 28px;
       }
       .title .title-text {
         font-size: 28px;
-        font-weight: bold;
-        margin-bottom: 12px;
+        font-weight: 700;
+        margin-bottom: 8px;
         text-align: center;
+        letter-spacing: 0.01em;
       }
       .title .title-tip {
-        font-size: 20px;
-        opacity: 0.8;
+        font-size: 14px;
+        color: rgb(var(--jf-muted-fg));
       }
       .title .content {
-        margin-top: 30px;
+        margin-top: 24px;
         display: flex;
-        padding: 20px;
-        border-radius: 12px;
-        border: 1px dashed var(--text-color);
+        padding: 16px 18px;
+        border-radius: var(--jf-radius-sm);
+        border: 1px solid rgb(var(--jf-border));
+        background: rgb(var(--jf-card) / 0.92);
         user-select: text;
       }
       .control {
@@ -91,83 +111,121 @@ const Layout: FC = (props) => {
         flex-direction: row;
         align-items: center;
       }
-      .control button {
-        display: flex;
+      .control button,
+      .json-back {
+        display: inline-flex;
         flex-direction: row;
         align-items: center;
-        color: var(--text-color);
-        border: var(--text-color) solid;
-        background-color: var(--text-color-hover);
-        border-radius: 8px;
-        padding: 8px 12px;
+        color: rgb(var(--jf-fg));
+        border: 1px solid rgb(var(--jf-border) / 0.9);
+        background-color: rgb(var(--jf-card) / 0.92);
+        border-radius: var(--jf-radius-sm);
+        padding: 8px 14px;
         margin: 0 8px;
+        box-shadow: var(--jf-shadow);
         transition:
-          color 0.3s,
-          background-color 0.3s;
+          transform 0.2s ease,
+          border-color 0.2s ease,
+          box-shadow 0.2s ease;
         cursor: pointer;
+        font-family: inherit;
       }
       .control button .btn-icon {
-        width: 22px;
-        height: 22px;
+        width: 18px;
+        height: 18px;
         margin-right: 8px;
       }
-      .control button .btn-text {
+      .control button .btn-text,
+      .json-back {
         font-size: 14px;
       }
-      .control button:hover {
-        border: var(--text-color) solid;
-        background: var(--text-color);
-        color: var(--text-color-hover);
-      }
-      .control button i {
-        margin-right: 6px;
+      .control button:hover,
+      .json-back:hover {
+        transform: translateY(-1px);
+        border-color: rgb(var(--jf-primary) / 0.45);
+        box-shadow: var(--jf-shadow-hover);
       }
       footer {
+        width: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        line-height: 30px;
-        padding: 20px;
+        padding: 24px 5vw 32px;
+        border-top: 1px solid rgb(var(--jf-border) / 0.7);
       }
-      .social {
+      .route-page {
+        width: min(920px, 100%);
+        justify-content: flex-start;
+        padding-top: 36px;
+      }
+      .route-list {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+        margin-bottom: 28px;
+      }
+      .route-item {
         display: flex;
-        flex-direction: row;
-        align-items: center;
-        margin-bottom: 8px;
+        flex-direction: column;
+        gap: 4px;
+        padding: 14px 16px;
+        border: 1px solid rgb(var(--jf-border) / 0.85);
+        border-radius: var(--jf-radius);
+        background: rgb(var(--jf-card) / 0.92);
+        box-shadow: var(--jf-shadow);
+        color: rgb(var(--jf-fg));
+        transition:
+          transform 0.2s ease,
+          border-color 0.2s ease,
+          box-shadow 0.2s ease;
       }
-      .social .link {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        margin: 0 4px;
+      .route-item:hover {
+        transform: translateY(-2px);
+        border-color: rgb(var(--jf-primary) / 0.28);
+        box-shadow: var(--jf-shadow-hover);
       }
-      .social .link::after {
-        content: "";
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background-color: var(--text-color);
-        opacity: 0.4;
-        margin-left: 8px;
+      .route-item.offline {
+        opacity: 0.55;
       }
-      .social .link:last-child::after {
-        display: none;
+      .route-name {
+        font-size: 15px;
+        font-weight: 700;
       }
-      .social .link svg {
-        width: 22px;
-        height: 22px;
+      .route-path {
+        font-size: 13px;
+        color: rgb(var(--jf-muted-fg));
       }
-      footer .power,
-      footer .icp {
-        font-size: 14px;
+      .json-view {
+        width: 100%;
+        max-height: 70vh;
+        overflow: auto;
+        margin-bottom: 24px;
+        padding: 16px;
+        border: 1px solid rgb(var(--jf-border) / 0.85);
+        border-radius: var(--jf-radius);
+        background: rgb(var(--jf-card) / 0.94);
+        box-shadow: var(--jf-shadow);
+        text-align: left;
+        white-space: pre-wrap;
+        word-break: break-word;
+        user-select: text;
+        font-size: 13px;
+        line-height: 1.5;
+        color: rgb(var(--jf-fg));
+      }
+      footer .power {
+        font-size: 13px;
+        color: rgb(var(--jf-muted-fg));
       }
       footer a {
-        color: var(--text-color-gray);
-        transition: color 0.3s;
+        color: rgb(var(--jf-primary-soft));
+        font-weight: 700;
+        transition: color 0.2s;
       }
       footer a:hover {
-        color: var(--text-color);
+        color: rgb(var(--jf-accent));
       }
     }
   `;
@@ -185,51 +243,13 @@ const Layout: FC = (props) => {
       <body>
         {props.children}
         <footer>
-          <div class="social">
-            <a href="https://github.com/imsyy/DailyHotApi" className="link" target="_blank">
-              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24">
-                <path
-                  fill="currentColor"
-                  d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33c.85 0 1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.57 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"
-                />
-              </svg>
-            </a>
-            <a href="https://www.imsyy.top" className="link" target="_blank">
-              <svg
-                className="btn-icon"
-                xmlns="http://www.w3.org/2000/svg"
-                width="32"
-                height="32"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  fill="currentColor"
-                  d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1"
-                />
-              </svg>
-            </a>
-            <a href="mailto:one@imsyy.top" className="link">
-              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24">
-                <path
-                  fill="currentColor"
-                  d="m20 8l-8 5l-8-5V6l8 5l8-5m0-2H4c-1.11 0-2 .89-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2"
-                />
-              </svg>
-            </a>
-          </div>
           <div class="power">
-            Copyright&nbsp;©&nbsp;
-            <a href="https://www.imsyy.top/" target="_blank">
-              無名
+            <a href="https://jayfar.top/" target="_blank" rel="noopener">
+              Jayfar
             </a>
-            &nbsp;|&nbsp;Power by&nbsp;
-            <a href="https://github.com/honojs/hono/" target="_blank">
-              Hono
-            </a>
-          </div>
-          <div class="icp">
-            <a href="https://beian.miit.gov.cn/" target="_blank">
-              豫ICP备2022018134号-1
+            &nbsp;·&nbsp;今日热榜 API&nbsp;·&nbsp;
+            <a href="https://jayfar.top/" target="_blank" rel="noopener">
+              回到博客
             </a>
           </div>
         </footer>
