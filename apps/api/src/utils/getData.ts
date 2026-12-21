@@ -11,6 +11,28 @@ const request = axios.create({
   withCredentials: true,
 });
 
+const refreshing = new Map<string, Promise<void>>();
+
+const cacheAgeSeconds = (updateTime?: string) => {
+  const ts = updateTime ? Date.parse(updateTime) : NaN;
+  if (Number.isNaN(ts)) return 0;
+  return (Date.now() - ts) / 1000;
+};
+
+const readFreshCache = async (key: string, ttl: number, noCache?: boolean) => {
+  if (noCache) {
+    await delCache(key);
+    return null;
+  }
+  const cachedData = await getCache(key);
+  if (!cachedData) return null;
+  const age = cacheAgeSeconds(cachedData.updateTime);
+  return {
+    cachedData,
+    fresh: age <= ttl,
+  };
+};
+
 // 请求拦截
 request.interceptors.request.use(
   (request) => {
@@ -48,18 +70,38 @@ export const get = async (options: Get) => {
   } = options;
   logger.info(`🌐 [GET] ${url}`);
   try {
-    // 检查缓存
-    if (noCache) await delCache(url);
-    else {
-      const cachedData = await getCache(url);
-      if (cachedData) {
-        logger.info("💾 [CHCHE] The request is cached");
-        return {
-          fromCache: true,
-          updateTime: cachedData.updateTime,
-          data: cachedData.data,
-        };
+    const cached = await readFreshCache(url, ttl, noCache);
+    if (cached?.fresh) {
+      logger.info("💾 [CHCHE] The request is cached");
+      return {
+        fromCache: true,
+        updateTime: cached.cachedData.updateTime,
+        data: cached.cachedData.data,
+      };
+    }
+    if (cached && !cached.fresh) {
+      if (!refreshing.has(url)) {
+        const task = (async () => {
+          const response = await request.get(url, { headers, params, responseType });
+          const responseData = response?.data || response;
+          const updateTime = new Date().toISOString();
+          const data = originaInfo ? response : responseData;
+          await setCache(url, { data, updateTime }, ttl);
+        })()
+          .catch((error) => {
+            logger.error(
+              `❌ [ERROR] background refresh failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+            );
+          })
+          .finally(() => refreshing.delete(url));
+        refreshing.set(url, task);
       }
+      logger.info("💾 [CHCHE] Serving stale cache");
+      return {
+        fromCache: true,
+        updateTime: cached.cachedData.updateTime,
+        data: cached.cachedData.data,
+      };
     }
     // 缓存不存在时请求接口
     const response = await request.get(url, { headers, params, responseType });
@@ -82,14 +124,30 @@ export const post = async (options: Post) => {
   const { url, headers, body, noCache, ttl = config.CACHE_TTL, originaInfo = false } = options;
   logger.info(`🌐 [POST] ${url}`);
   try {
-    // 检查缓存
-    if (noCache) await delCache(url);
-    else {
-      const cachedData = await getCache(url);
-      if (cachedData) {
-        logger.info("💾 [CHCHE] The request is cached");
-        return { fromCache: true, updateTime: cachedData.updateTime, data: cachedData.data };
+    const cached = await readFreshCache(url, ttl, noCache);
+    if (cached?.fresh) {
+      logger.info("💾 [CHCHE] The request is cached");
+      return { fromCache: true, updateTime: cached.cachedData.updateTime, data: cached.cachedData.data };
+    }
+    if (cached && !cached.fresh) {
+      if (!refreshing.has(url)) {
+        const task = (async () => {
+          const response = await request.post(url, body, { headers });
+          const responseData = response?.data || response;
+          const updateTime = new Date().toISOString();
+          const data = originaInfo ? response : responseData;
+          await setCache(url, { data, updateTime }, ttl);
+        })()
+          .catch((error) => {
+            logger.error(
+              `❌ [ERROR] background refresh failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+            );
+          })
+          .finally(() => refreshing.delete(url));
+        refreshing.set(url, task);
       }
+      logger.info("💾 [CHCHE] Serving stale cache");
+      return { fromCache: true, updateTime: cached.cachedData.updateTime, data: cached.cachedData.data };
     }
     // 缓存不存在时请求接口
     const response = await request.post(url, body, { headers });

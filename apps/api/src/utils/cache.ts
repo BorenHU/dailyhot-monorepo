@@ -18,8 +18,11 @@ const cache = new NodeCache({
   // 克隆变量
   useClones: false,
   // 最大键值对
-  maxKeys: 100,
+  maxKeys: 300,
 });
+
+// 过期后仍保留一段时间，供页面先展示旧数据
+const staleTTL = (ttl: number) => Math.max(ttl * 4, 3600);
 
 // init Redis client
 const redis = new Redis({
@@ -80,18 +83,25 @@ cache.on("del", (key) => {
  * @returns 缓存数据
  */
 export const getCache = async (key: string): Promise<CacheData | undefined> => {
+  const local = cache.get<CacheData>(key);
+  if (local) return local;
+
   await ensureRedisConnection();
   if (isRedisAvailable) {
     try {
       const redisResult = await redis.get(key);
-      if (redisResult) return parse(redisResult);
+      if (redisResult) {
+        const parsed = parse(redisResult) as CacheData;
+        cache.set(key, parsed);
+        return parsed;
+      }
     } catch (error) {
       logger.error(
         `📦 [Redis] get error: ${error instanceof Error ? error.message : "Unknown error"}`,
       );
     }
   }
-  return cache.get(key);
+  return undefined;
 };
 
 /**
@@ -109,7 +119,7 @@ export const setCache = async (
   // 尝试写入 Redis
   if (isRedisAvailable && !Buffer.isBuffer(value?.data)) {
     try {
-      await redis.set(key, stringify(value), "EX", ttl);
+      await redis.set(key, stringify(value), "EX", staleTTL(ttl));
       if (logger) logger.info(`💾 [REDIS] ${key} has been cached`);
     } catch (error) {
       logger.error(
@@ -117,7 +127,7 @@ export const setCache = async (
       );
     }
   }
-  const success = cache.set(key, value, ttl);
+  const success = cache.set(key, value, staleTTL(ttl));
   if (logger) logger.info(`💾 [NodeCache] ${key} has been cached`);
   return success;
 };

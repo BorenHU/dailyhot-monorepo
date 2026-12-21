@@ -138,6 +138,7 @@
 <script setup>
 import { Refresh, More } from "@icon-park/vue-next";
 import { getHotLists } from "@/api";
+import { peekHomeList, waitHomeList } from "@/api/hotFeed";
 import { formatTime } from "@/utils/getTime";
 import { mainStore } from "@/store";
 import { useRouter } from "vue-router";
@@ -166,21 +167,35 @@ const scrollbarRef = ref(null);
 const listLoading = ref(false);
 const loadingError = ref(false);
 
+const applyHotList = (result) => {
+  listLoading.value = false;
+  loadingError.value = false;
+  hotListData.value = result;
+  if (scrollbarRef.value) {
+    scrollbarRef.value.scrollTo({ position: "top" });
+  }
+};
+
 // 获取热榜数据
 const getHotListsData = async (name, isNew = false) => {
   try {
-    // hotListData.value = null;
     loadingError.value = false;
     const item = store.newsArr.find((item) => item.name == name);
-    const result = await getHotLists(item.name, isNew, item.params);
-    // console.log(result);
-    if (result.code === 200) {
-      listLoading.value = false;
-      hotListData.value = result;
-      // 滚动至顶部
-      if (scrollbarRef.value) {
-        scrollbarRef.value.scrollTo({ position: "top", behavior: "smooth" });
+    if (!isNew) {
+      const cached = peekHomeList(name);
+      if (cached?.code === 200) applyHotList(cached);
+      const batched = await waitHomeList(name);
+      if (batched?.code === 200) {
+        applyHotList(batched);
+        return;
       }
+    }
+    const result = await getHotLists(item.name, isNew, {
+      limit: 15,
+      ...item.params,
+    });
+    if (result.code === 200) {
+      applyHotList(result);
     } else {
       loadingError.value = true;
       $message.error(result.title + result.message);
@@ -232,21 +247,9 @@ const toList = () => {
   }
 };
 
-// 判断列表是否显示
+// 首页榜单由批量接口一次取回，卡片挂载后直接渲染
 const checkListShow = () => {
-  const typeName = props.hotData.name;
-  const listId = "hot-list-" + typeName;
-  const listDom = document.getElementById(listId);
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        console.log(`👀 ${typeName} 可见，开始加载`);
-        getHotListsData(props.hotData.name);
-        observer.unobserve(entry.target);
-      }
-    });
-  });
-  observer.observe(listDom);
+  getHotListsData(props.hotData.name);
 };
 
 // 实时改变更新时间

@@ -56,9 +56,14 @@ export default defineConfig(({ mode }) => {
           description: "汇聚全网热点，热门尽览无余",
           display: "standalone",
           start_url: "/",
-          theme_color: "#fff",
-          background_color: "#efefef",
+          theme_color: "#4259EF",
+          background_color: "#121218",
           icons: [
+            {
+              src: "/logo.svg",
+              sizes: "any",
+              type: "image/svg+xml",
+            },
             {
               src: "/ico/favicon.png",
               sizes: "200x200",

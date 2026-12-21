@@ -3,7 +3,6 @@ import { cors } from "hono/cors";
 import { config } from "./config.js";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { compress } from "hono/compress";
-import { prettyJSON } from "hono/pretty-json";
 import { trimTrailingSlash } from "hono/trailing-slash";
 import logger from "./utils/logger.js";
 import registry from "./registry.js";
@@ -16,9 +15,6 @@ const app = new Hono();
 
 // 压缩响应
 app.use(compress());
-
-// prettyJSON
-app.use(prettyJSON());
 
 // 尾部斜杠重定向
 app.use(trimTrailingSlash());
@@ -39,14 +35,16 @@ app.use(
   }),
 );
 
-// 静态资源
-app.use(
-  "/*",
-  serveStatic({
-    root: "./public",
-    rewriteRequestPath: (path) => (path === "/favicon.ico" ? "/favicon.png" : path),
-  }),
-);
+// 静态资源（Vercel Serverless 工作目录不含 public，跳过）
+if (process.env.VERCEL !== "1") {
+  app.use(
+    "/*",
+    serveStatic({
+      root: "./public",
+      rewriteRequestPath: (path) => (path === "/favicon.ico" ? "/favicon.png" : path),
+    }),
+  );
+}
 
 // 主路由
 app.route("/", registry);

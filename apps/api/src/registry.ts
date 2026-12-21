@@ -51,6 +51,29 @@ if (fs.existsSync(routersDirPath) && fs.statSync(routersDirPath).isDirectory()) 
   console.error(`📂 The directory ${routersDirPath} does not exist or is not a directory`);
 }
 
+const routeModules = new Map<string, Promise<{ handleRoute: (c: any, noCache: boolean) => Promise<any> }>>();
+
+const loadRoute = (router: string) => {
+  if (!routeModules.has(router)) {
+    routeModules.set(router, import(`./routes/${router}.js`));
+  }
+  return routeModules.get(router)!;
+};
+
+const applyLimit = (listData: any, limit?: string) => {
+  const size = limit ? parseInt(limit, 10) : NaN;
+  if (!Number.isNaN(size) && listData?.data?.length > size) {
+    listData.total = size;
+    listData.data = listData.data.slice(0, size);
+  }
+  return listData;
+};
+
+// 预加载路由模块，减少首次请求等待
+for (const router of allRoutePath) {
+  if (!excludeRoutes.includes(router)) loadRoute(router);
+}
+
 // 注册全部路由
 for (let index = 0; index < allRoutePath.length; index++) {
   const router = allRoutePath[index];
@@ -68,13 +91,8 @@ for (let index = 0; index < allRoutePath.length; index++) {
     // 是否输出 RSS
     const rssEnabled = c.req.query("rss") === "true";
     // 获取路由路径
-    const { handleRoute } = await import(`./routes/${router}.js`);
-    const listData = await handleRoute(c, noCache);
-    // 是否限制条目
-    if (limit && listData?.data?.length > parseInt(limit)) {
-      listData.total = parseInt(limit);
-      listData.data = listData.data.slice(0, parseInt(limit));
-    }
+    const { handleRoute } = await loadRoute(router);
+    const listData = applyLimit(await handleRoute(c, noCache), limit);
     // 是否输出 RSS
     if (rssEnabled || config.RSS_MODE) {
       const rss = getRSS(listData);
@@ -90,6 +108,40 @@ for (let index = 0; index < allRoutePath.length; index++) {
   // 请求方式错误
   listApp.all("*", (c) => c.json({ code: 405, message: "Method Not Allowed" }, 405));
 }
+
+// 首页批量拉取，减少打开页面时的往返次数
+app.get("/batch", async (c) => {
+  const noCache = c.req.query("cache") === "false";
+  const limit = c.req.query("limit") || "15";
+  const sources = (c.req.query("sources") || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item && allRoutePath.includes(item) && !excludeRoutes.includes(item))
+    .slice(0, 30);
+
+  const entries = await Promise.all(
+    sources.map(async (router) => {
+      try {
+        const { handleRoute } = await loadRoute(router);
+        const listData = applyLimit(await handleRoute(c, noCache), limit);
+        return [router, { code: 200, ...listData }] as const;
+      } catch (error) {
+        return [
+          router,
+          {
+            code: 500,
+            message: error instanceof Error ? error.message : "获取失败",
+          },
+        ] as const;
+      }
+    }),
+  );
+
+  return c.json({
+    code: 200,
+    data: Object.fromEntries(entries),
+  });
+});
 
 // 获取全部路由
 app.get("/all", (c) =>

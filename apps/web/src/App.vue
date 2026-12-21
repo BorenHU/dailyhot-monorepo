@@ -7,7 +7,7 @@
       class="shell"
     >
       <n-back-top :visibility-height="2" @update:show="backTopChange" />
-      <Header :class="headerShow ? 'show' : null" />
+      <Header :class="headerShow ? 'scrolled' : null" />
       <main>
         <router-view v-slot="{ Component }">
           <keep-alive>
@@ -60,23 +60,9 @@ onMounted(() => {
       left: 0;
       box-sizing: border-box;
 
-      &.show {
-        height: 72px;
-        border-bottom: 1px solid rgb(var(--jf-border) / 0.85);
+      &.scrolled {
         background-color: rgb(var(--jf-bg) / 0.82) !important;
         backdrop-filter: blur(14px);
-
-        :deep(section) {
-          .logo {
-            img {
-              width: 36px;
-              height: 36px;
-            }
-            .name .brand {
-              font-size: 18px;
-            }
-          }
-        }
       }
     }
 

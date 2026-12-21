@@ -13,7 +13,7 @@
         class="news-card"
         v-for="(item, index) in store.newsArr.filter((item) => item.show)"
         :key="item"
-        :style="{ animationDelay: index / 10 + 0.2 + 's' }"
+        :style="{ animationDelay: Math.min(index, 6) * 0.03 + 's' }"
       >
         <HotList :hotData="item" />
       </n-grid-item>
@@ -32,8 +32,20 @@
 <script setup>
 import { mainStore } from "@/store";
 import HotList from "@/components/HotList.vue";
+import { prefetchHomeLists } from "@/api/hotFeed";
 
 const store = mainStore();
+
+const visibleNames = () =>
+  store.newsArr.filter((item) => item.show).map((item) => item.name);
+
+watch(
+  visibleNames,
+  (names) => {
+    if (names.length) prefetchHomeLists(names);
+  },
+  { immediate: true }
+);
 
 // 重置
 const reset = () => {

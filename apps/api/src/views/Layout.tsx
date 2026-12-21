@@ -177,7 +177,8 @@ const Layout: FC = (props) => {
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta charset="utf-8" />
         <title>{props.title}</title>
-        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+        <link rel="alternate icon" href="/favicon.png" />
         <meta name="description" content="今日热榜 API，一个聚合热门数据的 API 接口" />
         <Style>{globalClass}</Style>
       </head>

@@ -2,7 +2,7 @@
   <n-card :bordered="false" class="header" content-style="padding: 0">
     <section>
       <div class="logo" @click="router.push('/')">
-        <img src="/ico/favicon.png" alt="今日热榜" />
+        <img src="/logo.svg" alt="今日热榜" />
         <div class="name">
           <n-text class="brand">今日热榜</n-text>
           <n-text class="tagline" :depth="3">汇聚全网热点，热门尽览无余</n-text>
@@ -247,6 +247,7 @@ onBeforeUnmount(() => {
         width: 44px;
         height: 44px;
         border-radius: 12px;
+        display: block;
         transition: transform 0.25s ease;
       }
 

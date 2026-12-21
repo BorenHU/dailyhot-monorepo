@@ -17,3 +17,20 @@ export const getHotLists = (type, isNew = false, params) => {
     },
   });
 };
+
+/**
+ * 首页批量获取热榜
+ * @param {string[]} sources 榜单名称
+ * @param {number} limit 每榜条数
+ */
+export const getHotBatch = (sources, limit = 15) => {
+  return axios({
+    method: "GET",
+    url: "/batch",
+    params: {
+      sources: sources.join(","),
+      limit,
+      cache: true,
+    },
+  });
+};

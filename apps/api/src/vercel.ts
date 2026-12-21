@@ -6,4 +6,15 @@ import app from "./app.js";
 const vercelApp = new Hono().basePath("/api");
 vercelApp.route("/", app);
 
-export default handle(vercelApp);
+const handler = handle(vercelApp);
+
+// Vercel Node 22+ 需要 Web 风格的命名导出，不能只用 default
+export const GET = handler;
+export const POST = handler;
+export const PUT = handler;
+export const PATCH = handler;
+export const DELETE = handler;
+export const OPTIONS = handler;
+export const HEAD = handler;
+
+export default handler;

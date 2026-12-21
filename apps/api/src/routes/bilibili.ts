@@ -61,7 +61,7 @@ const getList = async (options: Options, noCache: boolean): Promise<RouterResTyp
       'Sec-Fetch-User': '?1',
       'Upgrade-Insecure-Requests': '1',
     },
-    noCache: false,
+    noCache,
   });
 
   // 是否触发风控
